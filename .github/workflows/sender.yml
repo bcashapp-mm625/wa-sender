@@ -1,0 +1,35 @@
+name: wa-sender
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "send or pair"
+        required: true
+        default: "send"
+      phone:
+        description: "phone digits for pair mode, e.g. 201108824685"
+        required: false
+        default: ""
+
+concurrency:
+  group: wa-sender
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm install --no-audit --no-fund
+      - name: run
+        env:
+          REDIS_URL: ${{ secrets.REDIS_URL }}
+          LOOP_SECONDS: ${{ github.event.inputs.mode == 'pair' && '0' || '780' }}
+        run: node sender.js "${{ github.event.inputs.mode || 'send' }}" "${{ github.event.inputs.phone || '' }}"
