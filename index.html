@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1412">
+<title>رسالة واتساب مجدولة</title>
+<style>
+  :root{
+    --bg:#0e1412; --card:#151d1a; --card2:#1b2521; --line:#26332e;
+    --txt:#eaf2ee; --dim:#9db0a8; --green:#25d366; --green-d:#12a34c; --red:#ff6b6b; --amber:#ffc857;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt)}
+  body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:16px;line-height:1.5;padding:18px 14px 40px}
+  main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  header h1{margin:0 0 4px;font-size:22px;font-weight:700;letter-spacing:-0.2px}
+  header p{margin:0;color:var(--dim);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .row{display:flex;gap:10px;align-items:center}
+  .between{justify-content:space-between}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--red);flex:0 0 auto}
+  .dot.on{background:var(--green);box-shadow:0 0 0 4px rgba(37,211,102,.15)}
+  .status-t{font-weight:600;font-size:15px}
+  .muted{color:var(--dim);font-size:13px}
+  label{display:block;font-size:13px;color:var(--dim);margin:14px 0 6px}
+  label:first-of-type{margin-top:0}
+  input,textarea,select,button{font:inherit;color:inherit}
+  input,textarea,select{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--green-d)}
+  textarea{resize:vertical;min-height:96px}
+  .seg{display:flex;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+  .seg button{flex:1;background:transparent;border:0;padding:9px 0;border-radius:9px;color:var(--dim);font-weight:600;font-size:14px}
+  .seg button.active{background:var(--green);color:#06210f}
+  .delay{margin-top:10px}
+  .delay .row > *{flex:1}
+  .btn{width:100%;border:0;border-radius:13px;padding:14px;font-weight:700;font-size:16px;background:var(--green);color:#06210f}
+  .btn:disabled{opacity:.45}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt);font-weight:600}
+  .preview{margin-top:12px;font-size:13px;color:var(--dim);min-height:18px}
+  .qr{display:flex;justify-content:center;padding:10px 0}
+  .qr img{width:220px;height:220px;background:#fff;border-radius:14px;padding:8px}
+  .or{text-align:center;color:var(--dim);font-size:13px;margin:12px 0}
+  .code{margin-top:12px;text-align:center;background:var(--card2);border:1px dashed var(--green-d);border-radius:12px;padding:14px}
+  .code b{display:block;font-size:26px;letter-spacing:4px;font-family:ui-monospace,monospace;color:var(--green)}
+  .code span{font-size:12px;color:var(--dim)}
+  .item{border-top:1px solid var(--line);padding:12px 0}
+  .item:first-child{border-top:0;padding-top:0}
+  .item .num{font-weight:600;font-size:14px;direction:ltr;text-align:right;unicode-bidi:plaintext}
+  .item .body{font-size:14px;color:var(--txt);margin:4px 0;word-break:break-word}
+  .item .when{font-size:12px;color:var(--dim)}
+  .tag{font-size:11px;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--dim)}
+  .tag.sent{color:var(--green);border-color:rgba(37,211,102,.4)}
+  .tag.failed{color:var(--red);border-color:rgba(255,107,107,.4)}
+  .tag.wait{color:var(--amber);border-color:rgba(255,200,87,.35)}
+  .x{background:transparent;border:0;color:var(--red);font-size:13px;padding:4px}
+  .err{color:var(--red);font-size:13px;margin-top:10px;min-height:18px}
+  .hint{font-size:12px;color:var(--dim);margin-top:10px}
+  .hidden{display:none!important}
+  h2{font-size:16px;margin:0 0 4px}
+  .steps{margin:8px 0 0;padding-inline-start:18px;font-size:13px;color:var(--dim)}
+  .steps li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>رسالة واتساب مجدولة</h1>
+    <p>من رقمك، في الميعاد اللي تختاره، والموبايل مقفول.</p>
+  </header>
+
+  <section class="card" id="statusCard">
+    <div class="row between">
+      <div class="row" style="gap:10px">
+        <span class="dot" id="dot"></span>
+        <div>
+          <div class="status-t" id="statusText">بجيب الحالة…</div>
+          <div class="muted" id="statusSub"></div>
+        </div>
+      </div>
+      <button class="x hidden" id="unlinkBtn">إلغاء الربط</button>
+    </div>
+    <div class="muted" id="quota" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card hidden" id="linkCard">
+    <h2>اربط واتساب مرة واحدة</h2>
+    <p class="muted" style="margin:0">من موبايلك: واتساب ← الإعدادات ← الأجهزة المرتبطة.</p>
+    <div class="qr" id="qrWrap"><img id="qrImg" alt="QR"></div>
+    <div class="or">أو اربط برقم الهاتف من غير ما تمسح حاجة</div>
+    <label for="pairPhone">رقمك بالكود الدولي من غير +</label>
+    <input id="pairPhone" inputmode="tel" placeholder="201012345678" dir="ltr">
+    <div style="height:10px"></div>
+    <button class="btn ghost" id="pairBtn">هات كود الربط</button>
+    <div class="code hidden" id="codeBox">
+      <b id="codeVal"></b>
+      <span>واتساب ← الأجهزة المرتبطة ← الربط برقم الهاتف ← اكتب الكود ده</span>
+    </div>
+    <div class="err" id="linkErr"></div>
+  </section>
+
+  <section class="card">
+    <h2>رسالة جديدة</h2>
+    <label for="phone">رقم الهاتف</label>
+    <input id="phone" inputmode="tel" placeholder="201012345678" dir="ltr">
+    <label for="text">الرسالة</label>
+    <textarea id="text" placeholder="اكتب الرسالة هنا…"></textarea>
+    <label>وقت الإرسال</label>
+    <div class="seg" id="modeSeg">
+      <button data-mode="now">دلوقتي</button>
+      <button data-mode="later" class="active">بعد وقت</button>
+    </div>
+    <div class="delay" id="delayRow">
+      <div class="row">
+        <input id="delayValue" type="number" min="1" step="1" value="5" dir="ltr">
+        <select id="unit">
+          <option value="sec">ثواني</option>
+          <option value="min" selected>دقايق</option>
+          <option value="hour">ساعات</option>
+        </select>
+      </div>
+    </div>
+    <div class="preview" id="preview"></div>
+    <div style="height:12px"></div>
+    <button class="btn" id="sendBtn">جدولة الرسالة</button>
+    <div class="err" id="formErr"></div>
+    <p class="hint">الحد اليومي 50 رسالة. الرسالة بتخرج من رقمك نفسه، فخليها للي تعرفهم.</p>
+  </section>
+
+  <section class="card">
+    <h2>الرسايل المستنية</h2>
+    <div id="pendingList"><p class="muted" style="margin:8px 0 0">مفيش رسايل مستنية.</p></div>
+  </section>
+
+  <section class="card">
+    <h2>آخر الرسايل</h2>
+    <div id="historyList"><p class="muted" style="margin:8px 0 0">لسه مفيش حاجة اتبعتت.</p></div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const fmt = (ts) => new Date(ts).toLocaleString('ar-EG-u-nu-latn', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+const left = (ms) => {
+  if (ms <= 0) return 'دلوقتي'
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60
+  if (d) return 'بعد ' + d + ' يوم و' + h + ' ساعة'
+  if (h) return 'بعد ' + h + ' ساعة و' + m + ' دقيقة'
+  if (m) return 'بعد ' + m + ' دقيقة و' + sec + ' ثانية'
+  return 'بعد ' + sec + ' ثانية'
+}
+let mode = 'later'
+let status = {}
+let pending = []
+let history = []
+
+function paintStatus() {
+  const on = !!status.connected
+  $('dot').className = 'dot' + (on ? ' on' : '')
+  $('statusText').textContent = on ? 'متوصل برقمك' : 'مش مربوط بواتساب'
+  $('statusSub').textContent = on ? (status.me ? status.me.split(':')[0].split('@')[0] : '') : 'اربط مرة واحدة بس'
+  $('linkCard').classList.toggle('hidden', on)
+  $('unlinkBtn').classList.toggle('hidden', !on)
+  $('sendBtn').disabled = !on
+  $('quota').textContent = on ? ('اتبعت النهاردة: ' + (status.sentToday || 0) + ' من ' + (status.dailyCap || 50)) : ''
+  if (!on) {
+    if (status.qr) { $('qrImg').src = status.qr; $('qrWrap').classList.remove('hidden') }
+    else $('qrWrap').classList.add('hidden')
+    if (status.code) { $('codeVal').textContent = status.code; $('codeBox').classList.remove('hidden') }
+  }
+  if (!status.redis) $('statusSub').textContent += ' · تحذير: مفيش تخزين دايم'
+}
+
+function paintLists() {
+  const pl = $('pendingList')
+  if (!pending.length) pl.innerHTML = '<p class="muted" style="margin:8px 0 0">مفيش رسايل مستنية.</p>'
+  else {
+    pl.innerHTML = pending.map((m) => {
+      const snippet = m.text.length > 70 ? m.text.slice(0, 70) + '…' : m.text
+      return '<div class="item"><div class="row between"><span class="num">' + m.phone + '</span>' +
+        '<button class="x" data-cancel="' + m.id + '">إلغاء</button></div>' +
+        '<div class="body">' + escapeHtml(snippet) + '</div>' +
+        '<div class="when">' + fmt(m.dueAt) + ' · ' + left(m.dueAt - Date.now()) + '</div></div>'
+    }).join('')
+  }
+  const hl = $('historyList')
+  if (!history.length) hl.innerHTML = '<p class="muted" style="margin:8px 0 0">لسه مفيش حاجة اتبعتت.</p>'
+  else {
+    hl.innerHTML = history.slice(0, 8).map((m) => {
+      const tag = m.status === 'sent' ? '<span class="tag sent">اتبعتت</span>' : '<span class="tag failed">فشلت</span>'
+      const snippet = m.text.length > 60 ? m.text.slice(0, 60) + '…' : m.text
+      return '<div class="item"><div class="row between"><span class="num">' + m.phone + '</span>' + tag + '</div>' +
+        '<div class="body">' + escapeHtml(snippet) + '</div>' +
+        '<div class="when">' + fmt(m.sentAt || m.finishedAt || m.dueAt) + (m.error ? ' · ' + escapeHtml(m.error) : '') + '</div></div>'
+    }).join('')
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
+}
+
+function paintPreview() {
+  const v = Number($('delayValue').value || 0)
+  const unit = $('unit').value
+  if (mode === 'now') { $('preview').textContent = 'هتتبعت حالًا'; return }
+  const ms = v * (unit === 'sec' ? 1000 : unit === 'hour' ? 3600000 : 60000)
+  if (!v || v <= 0) { $('preview').textContent = ''; return }
+  $('preview').textContent = 'هتتبعت ' + fmt(Date.now() + ms)
+}
+
+async function refresh() {
+  try {
+    const [s, m] = await Promise.all([fetch('/api/status').then((r) => r.json()), fetch('/api/messages').then((r) => r.json())])
+    status = s; pending = m.pending || []; history = m.history || []
+    paintStatus(); paintLists(); paintPreview()
+  } catch (e) {
+    $('statusText').textContent = 'مش قادر أوصل للسيرفر'
+  }
+}
+
+$('modeSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]')
+  if (!b) return
+  mode = b.dataset.mode
+  ;[...$('modeSeg').children].forEach((x) => x.classList.toggle('active', x === b))
+  $('delayRow').classList.toggle('hidden', mode === 'now')
+  paintPreview()
+})
+$('delayValue').addEventListener('input', paintPreview)
+$('unit').addEventListener('change', paintPreview)
+
+$('pairBtn').addEventListener('click', async () => {
+  $('linkErr').textContent = ''
+  const phone = $('pairPhone').value.replace(/\D/g, '')
+  if (phone.length < 8) { $('linkErr').textContent = 'اكتب رقمك بالكود الدولي'; return }
+  $('pairBtn').disabled = true
+  try {
+    const r = await fetch('/api/pair', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone }) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || 'حصلت مشكلة')
+    $('codeVal').textContent = d.code
+    $('codeBox').classList.remove('hidden')
+    $('qrWrap').classList.add('hidden')
+  } catch (e) { $('linkErr').textContent = e.message }
+  $('pairBtn').disabled = false
+})
+
+$('sendBtn').addEventListener('click', async () => {
+  $('formErr').textContent = ''
+  const body = {
+    phone: $('phone').value, text: $('text').value, mode,
+    delayValue: Number($('delayValue').value), unit: $('unit').value,
+  }
+  $('sendBtn').disabled = true
+  try {
+    const r = await fetch('/api/schedule', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    const d = await r.json()
+    if (!r.ok) throw new Error(d.error || 'حصلت مشكلة')
+    $('text').value = ''
+    await refresh()
+  } catch (e) { $('formErr').textContent = e.message }
+  $('sendBtn').disabled = !status.connected
+})
+
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-cancel]')
+  if (!b) return
+  await fetch('/api/cancel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: b.dataset.cancel }) })
+  refresh()
+})
+
+$('unlinkBtn').addEventListener('click', async () => {
+  if (!confirm('ده هيفصل واتساب عن الصفحة. متأكد؟')) return
+  await fetch('/api/unlink', { method: 'POST' })
+  refresh()
+})
+
+refresh()
+setInterval(refresh, 5000)
+</script>
+</body>
+</html>
