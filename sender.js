@@ -112,6 +112,15 @@ async function main() {
   const phone = process.argv[3] || ''
   const loopSeconds = Number(process.env.LOOP_SECONDS || 0)
 
+  // A half-finished pairing leaves unusable credentials behind; start clean.
+  if (mode === 'auto') {
+    const existing = await read('creds')
+    if (existing && !existing.registered) {
+      console.log('بنمسح بيانات ربط قديمة مكسورة')
+      await redis.del(AUTH + 'creds')
+    }
+  }
+
   const { state, saveCreds } = await authState()
   let registered = Boolean(state.creds.registered)
   const sock = makeWASocket({
