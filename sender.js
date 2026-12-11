@@ -77,6 +77,20 @@ async function sendDue(sock) {
     const m = JSON.parse(raw)
     try {
       const digits = String(m.phone).replace(/\D/g, '')
+      if (m.otp) {
+        const lastSent = Number((await redis.get('wa:otpsent:' + digits)) || 0)
+        if (lastSent && Date.now() - lastSent < 60000) {
+          await finish(m, { status: 'blocked', error: 'كاب: كود واحد كل دقيقة' })
+          console.log('BLOCKED cap-minute', digits, id)
+          continue
+        }
+        const hourCount = Number((await redis.get('wa:otpsenth:' + digits)) || 0)
+        if (hourCount >= 10) {
+          await finish(m, { status: 'blocked', error: 'كاب: ١٠ أكواد في الساعة' })
+          console.log('BLOCKED cap-hour', digits, id)
+          continue
+        }
+      }
       const found = await sock.onWhatsApp(digits)
       const hit = Array.isArray(found) ? found.find((r) => r.exists) : null
       if (!hit) {
@@ -84,6 +98,11 @@ async function sendDue(sock) {
         continue
       }
       await sock.sendMessage(hit.jid || `${digits}@s.whatsapp.net`, { text: m.text })
+      if (m.otp) {
+        await redis.set('wa:otpsent:' + digits, String(Date.now()), 'EX', 3600)
+        const c = await redis.incr('wa:otpsenth:' + digits)
+        if (c === 1) await redis.expire('wa:otpsenth:' + digits, 3600)
+      }
       await finish(m, { status: 'sent', sentAt: Date.now() })
       console.log('SENT', digits, id)
     } catch (e) {
@@ -169,6 +188,25 @@ async function main() {
   }
 
   if (!registered) { console.log('no session yet: run pair mode first'); process.exit(0) }
+
+  if (mode === 'once') {
+    for (let i = 0; i < 15 && !opened && !closed; i++) await sleep(2000)
+    if (!opened) {
+      console.log('ONCE_FAIL', closed ? 'connection closed' : 'connect timeout')
+      try { sock.end(undefined) } catch {}
+      await sleep(500)
+      process.exit(2)
+    }
+    await redis.set('wa:heartbeat', String(Date.now()), 'EX', 300)
+    const before = await redis.zcard('wa:due')
+    await sendDue(sock)
+    const after = await redis.zcard('wa:due')
+    console.log('ONCE_OK due_before=' + before + ' due_after=' + after)
+    try { sock.end(undefined) } catch {}
+    await sleep(800)
+    await redis.quit()
+    process.exit(0)
+  }
 
   for (let i = 0; i < 20 && !opened && !closed; i++) await sleep(2000)
   if (!opened) { console.log('could not open session'); process.exit(0) }
