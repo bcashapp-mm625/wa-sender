@@ -176,11 +176,6 @@ export default {
         const b = await request.json()
         const phone = String(b.phone || '').replace(/[^0-9]/g, '')
         if (phone.length < 8 || phone.length > 15) return json({ error: 'رقم الهاتف مش صح، اكتبه بالكود الدولي من غير +' }, 400)
-        const minKey = 'wa:otpmin:' + phone
-        const hourKey = 'wa:otpminh:' + phone
-        const gate = await rpipe(env, [['GET', minKey], ['GET', hourKey]])
-        if (gate[0]) return json({ error: 'استنى شوية: كود واحد كل دقيقة لنفس الرقم' }, 429)
-        if (Number(gate[1] || 0) >= 10) return json({ error: 'وصلت الحد: ١٠ أكواد في الساعة لنفس الرقم' }, 429)
         const rnd = new Uint32Array(1)
         crypto.getRandomValues(rnd)
         const code = String(100000 + (rnd[0] % 900000))
@@ -195,9 +190,6 @@ export default {
           ['SET', 'wa:otpc:' + phone, JSON.stringify({ id: id, code: code, createdAt: now }), 'EX', 600],
           ['SET', 'wa:msg:' + id, JSON.stringify({ id: id, phone: phone, text: text, dueAt: rec.dueAt, createdAt: now, status: 'pending', otp: true })],
           ['ZADD', 'wa:due', rec.dueAt, id],
-          ['SET', minKey, '1', 'EX', 60],
-          ['INCR', hourKey],
-          ['EXPIRE', hourKey, 3600],
         ])
         await logToChat(env, 'ابعت للرقم ' + phone + ': ' + text)
         return json({ id: id, code: code, phone: phone })

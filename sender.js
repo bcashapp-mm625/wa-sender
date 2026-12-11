@@ -77,20 +77,6 @@ async function sendDue(sock) {
     const m = JSON.parse(raw)
     try {
       const digits = String(m.phone).replace(/\D/g, '')
-      if (m.otp) {
-        const lastSent = Number((await redis.get('wa:otpsent:' + digits)) || 0)
-        if (lastSent && Date.now() - lastSent < 60000) {
-          await finish(m, { status: 'blocked', error: 'كاب: كود واحد كل دقيقة' })
-          console.log('BLOCKED cap-minute', digits, id)
-          continue
-        }
-        const hourCount = Number((await redis.get('wa:otpsenth:' + digits)) || 0)
-        if (hourCount >= 10) {
-          await finish(m, { status: 'blocked', error: 'كاب: ١٠ أكواد في الساعة' })
-          console.log('BLOCKED cap-hour', digits, id)
-          continue
-        }
-      }
       const found = await sock.onWhatsApp(digits)
       const hit = Array.isArray(found) ? found.find((r) => r.exists) : null
       if (!hit) {
@@ -98,11 +84,6 @@ async function sendDue(sock) {
         continue
       }
       await sock.sendMessage(hit.jid || `${digits}@s.whatsapp.net`, { text: m.text })
-      if (m.otp) {
-        await redis.set('wa:otpsent:' + digits, String(Date.now()), 'EX', 3600)
-        const c = await redis.incr('wa:otpsenth:' + digits)
-        if (c === 1) await redis.expire('wa:otpsenth:' + digits, 3600)
-      }
       await finish(m, { status: 'sent', sentAt: Date.now() })
       console.log('SENT', digits, id)
     } catch (e) {
