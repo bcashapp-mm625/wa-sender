@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 # wa-sender on the phone. Usage:
-#   curl -fsSL https://raw.githubusercontent.com/bcashapp-mm625/wa-sender/main/termux-setup.sh | bash -s -- <KEY> <PHONE>
+#   curl -fsSL https://raw.githubusercontent.com/bcashapp-mm625/wa-sender/main/install.sh | bash -s -- <KEY> <PHONE>
 set -u
 KEY="${1:-}"
 PHONE="${2:-201108824685}"
