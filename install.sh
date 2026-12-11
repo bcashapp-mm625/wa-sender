@@ -29,6 +29,6 @@ echo "        الإعدادات > الأجهزة المرتبطة > الربط 
 echo ""
 while true; do
   REDIS_URL="$REDIS_URL" PAIR_PHONE="$PHONE" LOOP_SECONDS=0 node sender.js auto
-  echo "الاتصال اتقطع، بحاول تاني بعد 5 ثواني..."
-  sleep 5
+  echo "الاتصال اتقطع، بحاول تاني بعد 10 ثواني..."
+  sleep 10
 done
